@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StyleMétéo — Your outfit of the day</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#4A0E8F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="StyleMétéo">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: linear-gradient(135deg, #F3ECF9 0%, #E8F5F0 100%); min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+    .app { width: 100%; max-width: 480px; }
+    .header { text-align: center; margin-bottom: 2rem; }
+    .logo { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 600; color: #4A0E8F; letter-spacing: -0.5px; }
+    .tagline { font-size: 14px; color: #666; margin-top: 4px; }
+    .by { font-size: 12px; color: #D4A017; font-weight: 500; margin-top: 4px; letter-spacing: 0.05em; }
+    .card { background: #fff; border-radius: 20px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 2px 16px rgba(74,14,143,0.07); }
+    .label { font-size: 11px; font-weight: 500; color: #999; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.6rem; }
+    input[type="text"] { width: 100%; padding: 12px 16px; border: 1.5px solid #E0D4F5; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 15px; color: #222; outline: none; transition: border 0.2s; background: #FAFAFA; }
+    input[type="text"]:focus { border-color: #4A0E8F; background: #fff; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill { font-size: 13px; padding: 7px 16px; border-radius: 20px; border: 1.5px solid #E0D4F5; background: #fff; color: #555; cursor: pointer; transition: all 0.15s; user-select: none; }
+    .pill.active { background: #4A0E8F; border-color: #4A0E8F; color: #fff; }
+    .pill:hover:not(.active) { border-color: #4A0E8F; color: #4A0E8F; }
+    .btn { width: 100%; padding: 14px; background: #4A0E8F; color: #fff; border: none; border-radius: 14px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; transition: opacity 0.15s; margin-top: 0.25rem; }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .error { color: #C0392B; font-size: 13px; margin-top: 8px; }
+    .weather-card { background: linear-gradient(135deg, #4A0E8F, #1A7A5E); border-radius: 20px; padding: 1.5rem; color: #fff; margin-bottom: 1rem; }
+    .weather-top { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+    .weather-icon { font-size: 40px; }
+    .weather-city { font-size: 16px; font-weight: 500; }
+    .weather-desc { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+    .weather-temp { font-family: 'Playfair Display', serif; font-size: 44px; font-weight: 400; margin-left: auto; }
+    .weather-meta { display: flex; gap: 16px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 0.75rem; }
+    .meta-item { font-size: 12px; opacity: 0.8; }
+    .meta-val { font-weight: 500; font-size: 14px; display: block; opacity: 1; }
+    .outfit-card { background: #fff; border-radius: 20px; padding: 1.5rem; box-shadow: 0 2px 16px rgba(74,14,143,0.07); margin-bottom: 1rem; }
+    .outfit-title { font-family: 'Playfair Display', serif; font-size: 18px; color: #4A0E8F; margin-bottom: 1rem; }
+    .outfit-text { font-size: 15px; line-height: 1.75; color: #333; }
+    .tip { background: #F3ECF9; border-left: 3px solid #4A0E8F; border-radius: 0 12px 12px 0; padding: 0.75rem 1rem; font-size: 14px; color: #4A0E8F; margin-top: 1rem; line-height: 1.6; }
+    .reset-btn { font-size: 13px; color: #4A0E8F; cursor: pointer; text-decoration: underline; text-align: center; display: block; margin: 0.5rem auto 1.5rem; background: none; border: none; font-family: 'DM Sans', sans-serif; }
+    .step { display: none; }
+    .step.active { display: block; } to { opacity: 1; transform: translateY(0); } }
+    .footer-link { text-align: center; font-size: 12px; color: #aaa; margin-top: 1rem; padding-bottom: 1rem; }
+    .footer-link a { color: #4A0E8F; text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">StyleMétéo</div>
+    <div class="tagline">Your perfect outfit based on today's weather</div>
+    <div class="by">by Edwige CROS</div>
+    <button class="reset-btn" id="resetBtn" style="display:none;margin-top:0.5rem;">↩ New search</button>
+  </div>
+
+  <div id="step1" class="step active" style="display:block;">
+    <div class="card">
+      <div class="label">I am</div>
+      <div class="pills" id="genderPills">
+        <span class="pill active" data-val="femme">👩 Woman</span>
+        <span class="pill" data-val="homme">👨 Man</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Choose a date</div>
+      <input type="date" id="dateInput" style="width:100%;padding:12px 16px;border:1.5px solid #E0D4F5;border-radius:12px;font-family:DM Sans,sans-serif;font-size:15px;color:#222;outline:none;background:#FAFAFA;cursor:pointer;" />
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;" id="quickDates"></div>
+    </div>
+    <div class="card">
+      <div class="label">Your city</div>
+      <input type="text" id="cityInput" placeholder="E.g. London, Paris, Lagos…" />
+      <div id="cityError" class="error"></div>
+    </div>
+    <div class="card">
+      <div class="label">Today's occasion</div>
+      <div class="pills" id="occasionPills">
+        <span class="pill active" data-val="casual">Casual</span>
+        <span class="pill" data-val="professionnel">Professional</span>
+        <span class="pill" data-val="soirée">Evening out</span>
+        <span class="pill" data-val="sport">Sport</span>
+        <span class="pill" data-val="romantique">Romantic</span>
+        <span class="pill" data-val="mariage">💍 Wedding</span>
+        <span class="pill" data-val="ceremonie">⛪ Baptism</span>
+        <span class="pill" data-val="babyshower">🍼 Baby shower</span>
+        <span class="pill" data-val="oscar">✨ Gala / Awards</span>
+        <span class="pill" data-val="deuil">🕊️ Funeral</span>
+        <span class="pill" data-val="interview">💼 Interview</span>
+        <span class="pill" data-val="premiere_rencontre">💫 First date</span>
+        <span class="pill" data-val="plage">🌊 Beach</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Your preferred style</div>
+      <div class="pills" id="stylePills">
+        <span class="pill active" data-val="elegant">Feminine elegant</span>
+        <span class="pill" data-val="chic">Casual chic</span>
+        <span class="pill" data-val="mini">Minimalist</span>
+        <span class="pill" data-val="color">Bold & colourful</span>
+        <span class="pill" data-val="sobre">Classic & sober</span>
+        <span class="pill" data-val="extravagant">Extravagant</span>
+        <span class="pill" data-val="audacieux">Daring</span>
+        <span class="pill" data-val="boheme">Bohemian</span>
+      </div>
+    </div>
+    <button class="btn" id="getBtn">✨ See my outfit of the day</button>
+  </div>
+
+  <div id="step2" class="step" style="display:none;">
+    <div class="weather-card" id="weatherCard"></div>
+    <div class="outfit-card" id="outfitCard"></div>
+  </div>
+
+  <div class="footer-link">
+    <a href="https://linktr.ee/edwigecbk" target="_blank">linktr.ee/edwigecbk</a> &nbsp;|&nbsp; @edwigecbk<br><span style="font-size:11px;color:#bbb;">© 2026 Edwige CROS — StyleMétéo. All rights reserved.</span>
+  </div>
+</div>
+<script>
+let occasion = 'casual';
+let style = 'elegant';
+let genre = 'woman';
+let dateOffset = 0;
+
+const dateInput = document.getElementById('dateInput');
+const today = new Date();
+const formatDate = d => d.toISOString().split('T')[0];
+dateInput.value = formatDate(today);
+dateInput.min = formatDate(today);
+const maxDate = new Date(today); maxDate.setDate(today.getDate() + 6);
+dateInput.max = formatDate(maxDate);
+
+const quickDates = document.getElementById('quickDates');
+const qdLabels = ['Today', 'Tomorrow', 'D+2', 'D+3'];
+qdLabels.forEach((label, i) => {
+  const d = new Date(today); d.setDate(today.getDate() + i);
+  const btn = document.createElement('span');
+  btn.className = 'pill' + (i === 0 ? ' active' : '');
+  btn.textContent = label;
+  btn.style.fontSize = '12px';
+  btn.style.padding = '5px 14px';
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#quickDates .pill').forEach(x => x.classList.remove('active'));
+    btn.classList.add('active');
+    dateInput.value = formatDate(d);
+    dateOffset = i;
+  });
+  quickDates.appendChild(btn);
+});
+
+dateInput.addEventListener('change', () => {
+  const selected = new Date(dateInput.value);
+  const diff = Math.round((selected - today) / (1000*60*60*24));
+  dateOffset = Math.max(0, Math.min(6, diff));
+  document.querySelectorAll('#quickDates .pill').forEach((btn, i) => {
+    btn.classList.toggle('active', i === dateOffset);
+  });
+});
+
+document.querySelectorAll('#genderPills .pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#genderPills .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active'); genre = p.dataset.val;
+    const sp = document.getElementById('stylePills');
+    if (genre === 'homme') {
+      sp.innerHTML = `
+        <span class="pill active" data-val="elegant">Smart casual</span>
+        <span class="pill" data-val="chic">Casual</span>
+        <span class="pill" data-val="mini">Minimalist</span>
+        <span class="pill" data-val="color">Streetwear</span>
+        <span class="pill" data-val="sobre">Classic & sober</span>
+        <span class="pill" data-val="extravagant">Extravagant</span>
+        <span class="pill" data-val="audacieux">Daring</span>
+        <span class="pill" data-val="boheme">Bohemian</span>`;
+    } else {
+      sp.innerHTML = `
+        <span class="pill active" data-val="elegant">Feminine elegant</span>
+        <span class="pill" data-val="chic">Casual chic</span>
+        <span class="pill" data-val="mini">Minimalist</span>
+        <span class="pill" data-val="color">Bold & colourful</span>
+        <span class="pill" data-val="sobre">Classic & sober</span>
+        <span class="pill" data-val="extravagant">Extravagant</span>
+        <span class="pill" data-val="audacieux">Daring</span>
+        <span class="pill" data-val="boheme">Bohemian</span>`;
+    }
+    style = 'elegant';
+    document.querySelectorAll('#stylePills .pill').forEach(p2 => {
+      p2.addEventListener('click', () => {
+        document.querySelectorAll('#stylePills .pill').forEach(x => x.classList.remove('active'));
+        p2.classList.add('active'); style = p2.dataset.val;
+      });
+    });
+  });
+});
+
+document.querySelectorAll('#occasionPills .pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#occasionPills .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active'); occasion = p.dataset.val;
+  });
+});
+
+document.querySelectorAll('#stylePills .pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#stylePills .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active'); style = p.dataset.val;
+  });
+});
+
+function weatherIcon(c){return c<=1?'☀️':c<=3?'⛅':c<=48?'🌫️':c<=57?'🌦️':c<=67?'🌧️':c<=77?'❄️':c<=82?'🌧️':'⛈️';}
+function weatherLabel(c){return c<=1?'Sunny':c<=3?'Partly cloudy':c<=48?'Foggy':c<=57?'Light rain':c<=67?'Rain':c<=77?'Snow':c<=82?'Showers':'Stormy';}
+
+const tenues = {
+  casual:{
+    elegant:{
+      froid:"High-waist slim jeans with a soft cream knit jumper, long camel wool coat and block-heel ankle boots. Accessories: structured bag and cashmere scarf.",
+      frais:"Wide-leg fluid trousers with a long-sleeve top, oversized denim jacket and white trainers. Colours: beige, off-white and terracotta accents.",
+      doux:"Short-sleeve floral midi dress, light cardigan tied over the shoulders and flat leather sandals. Accessories: wicker basket bag and sunglasses.",
+      chaud:"Coordinated linen shorts and top set in sand colour, gold strap sandals and a straw hat."
+    },
+    chic:{
+      froid:"Straight-leg jeans with a black turtleneck, structured camel blazer and loafers. Accessories: leather bag and fine gold belt.",
+      frais:"Cigarette trousers with a slightly sheer blouse, soft leather jacket and pointed ankle boots.",
+      doux:"Pleated midi skirt with a white bodysuit, light linen blazer and heeled mules. Accessory: delicate necklace.",
+      chaud:"Light wrap dress, low-heeled sandals and compact shoulder bag. Colours: white, nude, coral."
+    },
+    mini:{
+      froid:"Total monochrome: black jeans, black V-neck jumper, long black coat and Chelsea boots. One accent only: a gold watch.",
+      frais:"Beige trousers, white t-shirt tucked in, oversized beige jacket and white trainers.",
+      doux:"Sleeveless shift dress in a single colour (white or beige), simple flat sandals.",
+      chaud:"White linen shorts, simple white top and nude flat sandals. Clean and elegant."
+    },
+    color:{
+      froid:"Bright blue jeans with a burnt orange jumper, green wool coat and burgundy ankle boots. Dare to wear colour!",
+      frais:"Mustard yellow trousers, floral print top, denim jacket and colourful trainers.",
+      doux:"Bold graphic-print dress, red sandals and a multicoloured bag.",
+      chaud:"Tropical print cotton co-ord set, orange sandals and colourful sunglasses."
+    },
+    sobre:{froid:"Classic coat, straight trousers and simple blouse. Sober and refined.",frais:"Simple chino, plain shirt, light jacket.",doux:"Midi dress in a sage colour, fine belt.",chaud:"Linen dress in a neutral tone, flat sandals."},
+    extravagant:{froid:"Long ruffled coat, bold print dress, statement boots.",frais:"Colourful layered outfit, oversized accessories.",doux:"Bold ruffled dress, platform sandals.",chaud:"Vibrant tropical dress, XXL accessories."},
+    audacieux:{froid:"Velvet co-ord in a bold colour, heeled ankle boots.",frais:"Asymmetric colourful dress, original jacket.",doux:"Backless dress or high-slit, colourful heels.",chaud:"High-slit dress, bold sandals."},
+    boheme:{froid:"Long ethnic print dress, wool coat, boots.",frais:"Floral flowing dress, suede jacket.",doux:"Light bohemian dress, gold belt.",chaud:"Light long dress, sandals and gold jewellery."}
+  },
+  professionnel:{
+    elegant:{
+      froid:"Grey anthracite wool trouser suit with ivory silk blouse, nude heels and structured leather bag.",
+      frais:"Slim navy cigarette trousers with double-breasted blazer and small-collar blouse. Mid-heel pumps.",
+      doux:"Midi sheath dress in a solid colour (navy, burgundy or forest green), matching heels and light suit jacket.",
+      chaud:"Fluid trousers and silk blouse in pastel colour, strap sandals and clean handbag."
+    },
+    chic:{froid:"Smart black jeans, fine cashmere jumper, structured coat and heeled boots.",frais:"Chinos, Oxford shirt, fitted blazer and loafers.",doux:"Light buttoned shirt dress belted at the waist with block-heel mules.",chaud:"Wide linen trousers in a neutral colour, tucked-in silk top, strap sandals."},
+    mini:{froid:"Total sober look: suit trousers, fine jumper, long coat.",frais:"Beige trousers, white shirt, grey blazer.",doux:"Solid midi dress, fine belt, simple heels.",chaud:"White linen trousers, ivory silk blouse, nude flat sandals."},
+    color:{froid:"Bold coloured blazer (burgundy, bottle green) on neutral background.",frais:"Sober coloured shirt, neutral trousers.",doux:"Confident but sober coloured dress.",chaud:"Coloured linen trousers, white shirt."},
+    sobre:{froid:"Classic grey or navy suit, sober and professional.",frais:"Classic sober trouser suit.",doux:"Sober solid midi dress.",chaud:"Sober linen outfit."},
+    extravagant:{froid:"Bold structured blazer, original cut.",frais:"Jacket in an original striking cut.",doux:"Structured dress with a strong detail.",chaud:"Original but professional outfit."},
+    audacieux:{froid:"Bold blazer, structured trousers — show your personality while staying professional.",frais:"Daring shirt under a sober blazer.",doux:"Dress with a strong detail (original collar, asymmetric cut).",chaud:"Confident but professional outfit."},
+    boheme:{froid:"Blazer over a sober flowing dress — mix creativity and professionalism.",frais:"Sober flowing dress with structured jacket.",doux:"Dress with discreet prints, light jacket.",chaud:"Sober flowing dress, elegant sandals."}
+  },
+  soirée:{
+    elegant:{
+      froid:"Long dress in burgundy or emerald green velvet, satin stole, high-heel pumps. Jewellery: gold drop earrings.",
+      frais:"Satin midi dress with lace details, stiletto heels and gold clutch.",
+      doux:"Asymmetric fluid dress with thin straps, heels and fine gold jewellery.",
+      chaud:"Backless dress with thin straps in a light shiny fabric, gold sandals and clutch bag."
+    },
+    chic:{froid:"Satin palazzo trousers with discreet sequin top, heeled boots and velvet jacket.",frais:"Long skirt and elegant crossover top with heeled mules.",doux:"Fluid trouser suit in a solid colour, embroidered top and elegant sandals.",chaud:"Short dressy strappy dress, heeled sandals and small evening bag."},
+    mini:{froid:"The timeless little black dress, black heels, minimalist silver jewellery.",frais:"Wide black satin trousers, elegant white top, black pumps.",doux:"Gold or silver slip dress, elegant flat sandals.",chaud:"Short dress in one bold colour, strap sandals."},
+    color:{froid:"Long dress in a statement colour (red, fuchsia, gold), spectacular jewellery.",frais:"Spectacular coloured dress, XXL jewellery.",doux:"Colourful sequin dress.",chaud:"Light colourful shiny dress."},
+    sobre:{froid:"Long sober elegant dress, discreet jewellery.",frais:"Smart sober dress.",doux:"Sage sheath dress.",chaud:"Sober light long dress."},
+    extravagant:{froid:"Feather or sequin dress, dramatic coat, spectacular heels.",frais:"XXL ruffled dress, spectacular accessories.",doux:"Sparkling sequin dress.",chaud:"Daring transparent or cut-out dress."},
+    audacieux:{froid:"Backless long dress, statement jewellery.",frais:"Smart asymmetric dress.",doux:"Spectacular high-slit dress.",chaud:"Daring light dress."},
+    boheme:{froid:"Long dress with luxurious ethnic embroidery.",frais:"Luxurious bohemian printed dress.",doux:"Long adorned flowing dress.",chaud:"Light dress with embroidery."}
+  },
+  sport:{
+    elegant:{froid:"Black thermal leggings, burgundy zip-up sports jacket, cream hoodie and white running trainers.",frais:"Coloured leggings, matching sports bra, light waterproof jacket and running trainers.",doux:"High-waist sports shorts and coordinated crop top, light trainers.",chaud:"Mini sports shorts and thin-strap bra, light sport sandals."},
+    chic:{froid:"Structured fleece joggers, oversized sweat and chunky trainers.",frais:"Slim sports joggers, zip jacket, trendy trainers.",doux:"Shorts and soft cotton t-shirt, coloured trainers.",chaud:"Mesh shorts and minimal sport top, light sport sandals."},
+    mini:{froid:"Monochrome sport: black leggings and black sweat, white trainers.",frais:"Plain light grey sport set, functional and clean.",doux:"White shorts, white t-shirt, white trainers.",chaud:"Matching bra and shorts in a neutral colour, light sandals."},
+    color:{froid:"Leopard print leggings, neon sweat, colourful trainers.",frais:"Contrasting coloured sport set, tie-dye jacket.",doux:"Coloured shorts and geometric print top.",chaud:"Sport set in vivid tones: coral, turquoise or yellow."},
+    sobre:{froid:"Sober sport outfit, dark tones.",frais:"Plain sport set.",doux:"Simple shorts and top.",chaud:"Minimalist sport set."},
+    extravagant:{froid:"Bold print joggers, eye-catching sport jacket.",frais:"Colourful original sport set.",doux:"Bold print shorts and top.",chaud:"Vivid sport set with XXL accessories."},
+    audacieux:{froid:"Daring patterned sport set.",frais:"Original sporty outfit.",doux:"Bold coloured shorts and top.",chaud:"Daring sport set."},
+    boheme:{froid:"Patterned flowing sport set, boots.",frais:"Bohemian sport set, sandals.",doux:"Light sport set, barefoot sandals.",chaud:"Light bohemian beach sport set."}
+  },
+  romantique:{
+    elegant:{froid:"Dusty pink velvet midi dress, white faux fur jacket, heeled ankle boots. Jewellery: pearl earrings.",frais:"Long-sleeve floral dress, slightly sheer, pink leather jacket and heeled mules.",doux:"Strappy dress in floral or satin fabric, gold strap sandals. Wavy hair.",chaud:"Light chiffon dress in soft colours, strap sandals and fine jewellery."},
+    chic:{froid:"Skinny jeans, soft pink or mauve jumper, camel wool coat and ankle boots.",frais:"Floral midi skirt, lace blouse and light jacket. Flat boots or ballerinas.",doux:"Light silk wrap dress, flat sandals and wicker bag with flowers.",chaud:"Short skirt and embroidered top, flat sandals, floral hair accessory."},
+    mini:{froid:"Simple pale pink straight dress, off-white coat, nude ankle boots.",frais:"Simple floral dress, light beige jacket.",doux:"Ivory satin slip dress, simple nude sandals.",chaud:"Light white dress, flat sandals, natural style."},
+    color:{froid:"Colourful floral dress with fuchsia pink coat, red ankle boots.",frais:"Soft but contrasting colours: lavender and coral.",doux:"Vibrant floral print dress, coloured sandals.",chaud:"Short colourful floral dress, orange sandals."},
+    sobre:{froid:"Simple elegant outfit in a soft colour.",frais:"Discreet floral midi dress.",doux:"Bright and sober outfit.",chaud:"Light sober dress."},
+    extravagant:{froid:"Long floral dress with dramatic coat.",frais:"Exuberant colourful look.",doux:"XL floral ruffled dress.",chaud:"Exuberant light floral dress."},
+    audacieux:{froid:"Bold but not intimidating look.",frais:"Original and positive outfit.",doux:"Daring but cheerful dress.",chaud:"Bold summer look."},
+    boheme:{froid:"Long floral dress, soft coat, boots.",frais:"Bohemian floral dress, suede jacket.",doux:"Light bohemian dress, sandals.",chaud:"Summer bohemian dress."}
+  },
+  ceremonie:{
+    elegant:{froid:"Long dress in rich deep colours (burgundy, emerald, midnight blue), matching stole, heels and refined jewellery.",frais:"Satin or lace midi ceremony dress, suit jacket, heels and gold clutch.",doux:"Fluid ceremony dress, fine jewellery and heels.",chaud:"Light chiffon dress, dressy sandals and discreet jewellery."},
+    chic:{froid:"Tweed skirt suit, silk blouse, heels.",frais:"Structured trouser and jacket set, blouse.",doux:"Elegant midi dress, heels.",chaud:"Elegant fluid dress, heeled sandals."},
+    mini:{froid:"Sober long black dress, elegant coat, heels and minimalist jewellery.",frais:"Clean black suit, white blouse, heels.",doux:"Black midi dress, heels, discreet silver jewellery.",chaud:"Light black dress, dressy sandals."},
+    color:{froid:"Long dress in a bold colour (fuchsia, orange), gold jewellery.",frais:"Daring colourful suit, matching hat.",doux:"Coloured print dress, contrasting heels.",chaud:"Light coloured dress, festive sandals."},
+    sobre:{froid:"Long dress in a sage colour, light coat.",frais:"Classic sober suit.",doux:"Sober midi dress.",chaud:"Sober linen dress."},
+    extravagant:{froid:"Long feather or sequin dress, dramatic coat.",frais:"Colourful structured cape dress.",doux:"Colourful ruffled dress.",chaud:"Exotic print dress, statement jewellery."},
+    audacieux:{froid:"Colourful velvet co-ord, heeled boots.",frais:"Asymmetric colourful dress.",doux:"Elegant backless dress.",chaud:"High-slit dress, sandals."},
+    boheme:{froid:"Long ethnic dress, wool coat.",frais:"Floral flowing dress, suede jacket.",doux:"Light bohemian dress, gold belt.",chaud:"Light long dress, sandals and gold jewellery."}
+  },
+  mariage:{
+    elegant:{froid:"Long ivory lace dress, satin stole, pearl heels and pearl jewellery.",frais:"Satin ceremony dress, floral hat, heels.",doux:"Chiffon dress, flower crown, heeled sandals.",chaud:"Light organza dress, gold sandals, floral jewellery."},
+    chic:{froid:"White or cream suit or blazer set, structured blazer, heels.",frais:"Satin trouser suit, white blazer.",doux:"Short lace dress, heels.",chaud:"Light white dress, sandals, elegant straw hat."},
+    mini:{froid:"Sober straight white dress, off-white coat.",frais:"Simple white dress, clean jacket.",doux:"Minimalist short white dress.",chaud:"Light white dress, nude sandals."},
+    color:{froid:"Bold coloured long dress for a daring guest.",frais:"Festive colourful suit.",doux:"Floral print dress.",chaud:"Light coloured dress, festive sandals."},
+    sobre:{froid:"Long pastel dress, light coat.",frais:"Sober pastel midi dress.",doux:"Light dress in a soft colour.",chaud:"Pastel linen dress, simple sandals."},
+    extravagant:{froid:"Ball gown with train, statement jewellery.",frais:"Ruffled or feathered dress.",doux:"Sequin dress, platform sandals.",chaud:"Tropical colourful dress, statement jewellery."},
+    audacieux:{froid:"Backless long dress, dramatic coat.",frais:"Daring elegant suit.",doux:"Original neckline dress.",chaud:"Daring short dress, coloured heels."},
+    boheme:{froid:"Long lace bohemian dress, boots.",frais:"Floral flowing dress, flower crown.",doux:"Bohemian dress, gold belt.",chaud:"Countryside dress, flowers in hair."}
+  },
+  bapteme:{
+    elegant:{froid:"Soft pastel midi dress (pink, lavender, mint), light pastel coat, heels and floral hat. Elegant and appropriate.",frais:"Delicate floral dress, light jacket, heels. Soft and joyful colours.",doux:"Light pastel floral print dress, heeled sandals, small bag and fine jewellery.",chaud:"Light dress in a soft colour, gold flat sandals, sun hat and discreet jewellery."},
+    chic:{froid:"Pastel suit, floral blouse, heels.",frais:"Outfit and blazer in pastel, blouse.",doux:"Floral midi dress, light heels.",chaud:"Pastel fluid dress, sandals."},
+    mini:{froid:"Sober dress in a soft colour, light coat.",frais:"Simple pastel dress, light jacket.",doux:"Straight dress in a pastel solid colour.",chaud:"Simple light pastel dress."},
+    color:{froid:"Joyful colourful suit, floral hat.",frais:"Joyful colourful print dress.",doux:"Light festive colourful dress.",chaud:"Festive colourful dress, coloured sandals."},
+    sobre:{froid:"Sober dress in a soft colour, classic coat.",frais:"Sober pastel suit.",doux:"Sober midi dress.",chaud:"Sober light dress."},
+    extravagant:{froid:"Long pastel ruffled dress, spectacular hat.",frais:"Festive colourful exuberant outfit.",doux:"Dress with XXL floral details.",chaud:"Light exuberant dress, floral accessories."},
+    audacieux:{froid:"Bold colourful suit, matching hat.",frais:"Joyful colourful asymmetric dress.",doux:"Dress with floral cut-out details.",chaud:"Daring colourful dress."},
+    boheme:{froid:"Long floral dress, wool coat, ankle boots.",frais:"Floral bohemian dress, suede jacket.",doux:"Light floral bohemian dress.",chaud:"Countryside light dress, sandals."}
+  },
+  babyshower:{
+    elegant:{froid:"Soft pastel midi dress in dusty pink or mint, light pastel coat, heels and floral accessories. Festive and feminine.",frais:"Pastel floral dress, light jacket, heels. Joyful and bright.",doux:"Light pastel floral print dress, heeled sandals, small floral bouquet accessory.",chaud:"Light dress in a soft colour, gold flat sandals, floral jewellery."},
+    chic:{froid:"Pink or mint suit, floral blouse.",frais:"Floral dress, light jacket.",doux:"Floral midi dress.",chaud:"Light festive dress."},
+    mini:{froid:"Sober dress in a pastel colour.",frais:"Simple discreet floral dress.",doux:"Short simple pastel dress.",chaud:"Light pastel dress."},
+    color:{froid:"Festive outfit in vivid pastel colours.",frais:"Colourful floral print dress.",doux:"Joyful festive colourful dress.",chaud:"Festive light colourful dress."},
+    sobre:{froid:"Sober outfit in a soft pastel colour.",frais:"Sober pastel midi dress.",doux:"Bright sober dress.",chaud:"Sober light dress."},
+    extravagant:{froid:"Long floral ruffled dress, floral hat.",frais:"Exuberant festive outfit.",doux:"XXL floral dress.",chaud:"Exuberant light floral dress."},
+    audacieux:{froid:"Bold but festive colourful outfit.",frais:"Original joyful dress.",doux:"Dress with strong festive details.",chaud:"Festive daring dress."},
+    boheme:{froid:"Long countryside dress, soft coat.",frais:"Floral bohemian dress.",doux:"Light countryside dress.",chaud:"Light countryside dress."}
+  },
+  deuil:{
+    elegant:{froid:"Long black coat, sober black midi dress, black heels, discreet jewellery.",frais:"Classic black suit, sober blouse, black heels.",doux:"Black midi dress, light jacket, minimalist heels.",chaud:"Light sober black dress, discreet black sandals."},
+    chic:{froid:"Black coat, black trousers, V-neck jumper, sober shoes.",frais:"Black jeans, black shirt, blazer.",doux:"Black trousers, sober black blouse.",chaud:"Simple black dress, discreet sandals."},
+    mini:{froid:"Clean total black look.",frais:"Black trousers, shirt, jacket.",doux:"Simple straight black dress.",chaud:"Clean light black dress."},
+    color:{froid:"White or pearl grey depending on culture.",frais:"Sober tones: grey, navy, discreet burgundy.",doux:"Sober respectful colour dress.",chaud:"Light sober and discreet dress."},
+    sobre:{froid:"Dark anthracite coat, sober dark dress.",frais:"Grey or navy suit.",doux:"Sober navy dress.",chaud:"Sober dark dress."},
+    extravagant:{froid:"Context inappropriate — sober black dress recommended.",frais:"Sober and respectful outfit.",doux:"Sober black dress.",chaud:"Discreet black outfit."},
+    audacieux:{froid:"Sober and respectful.",frais:"Dignified sober outfit.",doux:"Sober dress.",chaud:"Discreet outfit."},
+    boheme:{froid:"Long sober black dress.",frais:"Sober dark toned outfit.",doux:"Simple sober dress.",chaud:"Sober light dress."}
+  },
+  interview:{
+    elegant:{froid:"Grey or navy wool trouser suit, silk blouse, heels and professional bag.",frais:"Fitted blazer, straight trousers, sober blouse, loafers.",doux:"Solid midi sheath dress, heels.",chaud:"Linen trousers, silk blouse, strap sandals."},
+    chic:{froid:"Smart black jeans, fine turtleneck, blazer, ankle boots.",frais:"Chinos, shirt, blazer, loafers.",doux:"Sober midi dress, light jacket.",chaud:"Linen trousers, elegant polo, derby shoes."},
+    mini:{froid:"Black trousers, fine jumper, blazer.",frais:"Grey trousers, white shirt, jacket.",doux:"Solid sober midi dress.",chaud:"Linen trousers, sober shirt."},
+    color:{froid:"Bold blazer (burgundy, green) on neutral base.",frais:"Sober coloured shirt, neutral trousers.",doux:"Confident sober coloured dress.",chaud:"Coloured linen trousers, white shirt."},
+    sobre:{froid:"Classic grey or navy suit.",frais:"Sober trouser suit.",doux:"Sober solid dress.",chaud:"Sober linen outfit."},
+    extravagant:{froid:"Bold blazer but professional.",frais:"Jacket in an original cut.",doux:"Structured original but sober dress.",chaud:"Original professional outfit."},
+    audacieux:{froid:"Bold blazer, structured trousers — show your personality while staying professional.",frais:"Daring shirt under sober blazer.",doux:"Dress with a strong detail.",chaud:"Confident professional outfit."},
+    boheme:{froid:"Blazer over sober flowing dress.",frais:"Sober flowing dress with structured jacket.",doux:"Discreet print dress, light jacket.",chaud:"Sober flowing dress, elegant sandals."}
+  },
+  premiere_rencontre:{
+    elegant:{froid:"Slim jeans, cashmere jumper, elegant coat, ankle boots. Natural and polished.",frais:"Floral midi dress, leather jacket, ankle boots. Fresh and feminine.",doux:"Light strappy dress, tied cardigan, gold sandals. Bright and approachable.",chaud:"Light summer dress, flat sandals. Simple and charming."},
+    chic:{froid:"Jeans, soft jumper, leather jacket, ankle boots.",frais:"Jeans, blouse, light jacket, ballerinas.",doux:"Jeans, light top, fine jacket, loafers.",chaud:"Jeans, summer top, sandals."},
+    mini:{froid:"Grey jeans, white jumper, camel coat.",frais:"Jeans, simple white shirt.",doux:"Raw jeans, white t-shirt, white trainers.",chaud:"Cut-off jeans, white top, sandals."},
+    color:{froid:"Jeans, cheerful coloured jumper, neutral coat.",frais:"Cheerful print dress, light jacket.",doux:"Light colourful dress.",chaud:"Colourful summer dress."},
+    sobre:{froid:"Simple neat outfit, neutral but attractive.",frais:"Discreet sober floral dress.",doux:"Bright sober outfit.",chaud:"Sober light dress."},
+    extravagant:{froid:"Memorable original look.",frais:"Colourful original look.",doux:"Daring but accessible outfit.",chaud:"Memorable summer look."},
+    audacieux:{froid:"Confident but not intimidating look.",frais:"Original positive outfit.",doux:"Daring but cheerful dress.",chaud:"Bold summer look."},
+    boheme:{froid:"Long floral dress, soft coat, boots.",frais:"Bohemian dress, suede jacket.",doux:"Light bohemian dress, sandals.",chaud:"Summer bohemian dress."}
+  },
+  plage:{
+    elegant:{froid:"Light wool dress, leggings, ankle boots, scarf. Chic coastal walk.",frais:"Rolled jeans, striped marinière, white trainers, light jacket.",doux:"Sarong dress over swimsuit, flat sandals, straw hat.",chaud:"Elegant one-piece swimsuit, chiffon sarong, gold sandals, hat."},
+    chic:{froid:"Coat, jeans, scarf, boots.",frais:"Jeans, marinière, light jacket.",doux:"Linen shorts, light top, sandals.",chaud:"Chic bikini, short sarong, sandals."},
+    mini:{froid:"Total marine look: white and blue.",frais:"Marinière, white jeans, white trainers.",doux:"White shorts, white top.",chaud:"White swimsuit, white sarong."},
+    color:{froid:"Vivid marine colours.",frais:"Colourful marinière, jeans.",doux:"Colourful sarong, sandals.",chaud:"Colourful swimsuit, tropical sarong."},
+    sobre:{froid:"Sober coastal outfit.",frais:"Sober marinière, jeans.",doux:"Sober shorts and top.",chaud:"Sober swimsuit, simple sarong."},
+    extravagant:{froid:"Original coastal look.",frais:"Original print marinière.",doux:"Exotic sarong.",chaud:"Daring swimsuit, XXL accessories."},
+    audacieux:{froid:"Bold coastal look.",frais:"Original marine outfit.",doux:"Colourful shorts and top.",chaud:"Daring bikini."},
+    boheme:{froid:"Long light dress, boots.",frais:"Bohemian dress, sandals.",doux:"Light dress, barefoot.",chaud:"Bohemian beach dress, braided sandals."}
+  },
+  oscar:{
+    elegant:{froid:"Long trailing dress in velvet or satin, high jewellery, high-heel pumps.",frais:"Duchess satin evening gown, gloves, diamond jewellery.",doux:"Long fourreau dress in silk, precious jewellery, sandals.",chaud:"Long organza dress, fine jewellery, dressy sandals."},
+    chic:{froid:"Velvet feminine tuxedo, satin blouse, heels.",frais:"Satin trouser suit, dressy jacket.",doux:"Long dressy dress.",chaud:"Light dressy dress."},
+    mini:{froid:"Clean long black dress, silver jewellery.",frais:"Sober luxurious black dress.",doux:"Elegant sheath dress.",chaud:"Sober light dressy dress."},
+    color:{froid:"Statement long dress (red, fuchsia, gold), spectacular jewellery.",frais:"Spectacular colourful dress, XXL jewellery.",doux:"Colourful sequin dress.",chaud:"Colourful shiny dress."},
+    sobre:{froid:"Sober long elegant dress, discreet jewellery.",frais:"Sober smart dress.",doux:"Sage sheath dress.",chaud:"Sober light long dress."},
+    extravagant:{froid:"Feather dress, dramatic cape, statement jewellery.",frais:"XXL ruffled dress.",doux:"Sparkling sequin dress.",chaud:"Daring transparent dress."},
+    audacieux:{froid:"Backless dress, statement jewellery.",frais:"Dressy asymmetric dress.",doux:"Spectacular high-slit dress.",chaud:"Daring light dress."},
+    boheme:{froid:"Long dress with luxurious ethnic embroidery.",frais:"Luxurious bohemian dress.",doux:"Long adorned dress.",chaud:"Light embroidered dress."}
+  }
+};
+
+const tenuesHomme = {
+  casual:{
+    elegant:{froid:"Slim jeans with a V-neck wool jumper, camel wool coat and Chelsea boots. Accessories: elegant watch and leather belt.",frais:"Chinos with a checked shirt tucked in, soft leather jacket and white trainers.",doux:"Straight jeans with a plain white or blue t-shirt, light linen jacket and loafers. Simple and elegant.",chaud:"Linen beige shorts, white or striped t-shirt, leather sandals. Sunglasses and fine watch."},
+    chic:{froid:"Black jeans, grey hoodie, doudoune légère and chunky trainers.",frais:"Slim joggers, bomber jacket, white t-shirt and trendy trainers.",doux:"Jeans and oversized t-shirt half tucked, denim jacket and trainers.",chaud:"Mesh shorts and graphic t-shirt, light sport sandals."},
+    mini:{froid:"All black: jeans, jumper, coat. White trainers as only contrast.",frais:"Grey trousers, white t-shirt, grey jacket. Clean and perfect.",doux:"Raw jeans and simple white t-shirt, white trainers.",chaud:"White shorts, white t-shirt, beige sandals. Ultimate minimalism."},
+    color:{froid:"Jeans with a colourful hoodie, contrasting sport jacket and colourful trainers.",frais:"Khaki trousers, graphic print t-shirt, colourful bomber jacket.",doux:"Jeans and floral or geometric shirt, colourful trainers.",chaud:"Colourful shorts, tropical print t-shirt, orange sandals."},
+    sobre:{froid:"Sober neutral outfit.",frais:"Plain shirt, neutral trousers.",doux:"Simple neat look.",chaud:"Sober shorts and top."},
+    extravagant:{froid:"Bold print joggers, eye-catching jacket.",frais:"Original colourful outfit.",doux:"Bold print casual look.",chaud:"Vivid casual set."},
+    audacieux:{froid:"Daring casual look.",frais:"Original positive outfit.",doux:"Bold casual style.",chaud:"Daring summer look."},
+    boheme:{froid:"Long flowy shirt, wool coat, boots.",frais:"Bohemian shirt, suede jacket.",doux:"Light bohemian shirt, sandals.",chaud:"Light bohemian summer look."}
+  },
+  professionnel:{
+    elegant:{froid:"Grey anthracite wool suit with white shirt, subtle tie and black Oxford shoes. Wool coat.",frais:"Navy suit trousers, blue Oxford shirt, fitted blazer and loafers.",doux:"Beige suit trousers, white shirt without tie, light blazer and derby shoes.",chaud:"Beige linen trousers, light white shirt, no jacket. Light derby shoes."},
+    chic:{froid:"Smart black jeans, fine turtleneck, structured blazer and heeled boots.",frais:"Chino with fine checked shirt, blazer and loafers.",doux:"Straight trousers with elegant polo and loafers. Smart and modern.",chaud:"Linen trousers and quality polo. Boat shoes."},
+    mini:{froid:"Black suit, black shirt, black shoes. Radical minimalism.",frais:"Grey trousers, white shirt, no tie. Watch as only accessory.",doux:"Beige trousers, white shirt, nude derby shoes.",chaud:"White linen trousers, light white shirt, dressy sandals."},
+    color:{froid:"Patterned suit, plain shirt in one of the fabric colours.",frais:"Coloured blazer (green or burgundy) on neutral trousers.",doux:"Discreet patterned trousers, solid coloured shirt.",chaud:"Coloured linen trousers (terracotta or blue) with white shirt."},
+    sobre:{froid:"Classic sober navy or grey suit.",frais:"Sober trousers and shirt, blazer.",doux:"Sober solid dress trousers.",chaud:"Sober linen professional outfit."},
+    extravagant:{froid:"Coloured suit, striking shirt.",frais:"Original cut jacket.",doux:"Structured original dress trousers.",chaud:"Original professional outfit."},
+    audacieux:{froid:"Bold blazer, structured trousers.",frais:"Daring shirt under sober blazer.",doux:"Trousers with strong detail.",chaud:"Confident professional outfit."},
+    boheme:{froid:"Blazer over sober flowing shirt.",frais:"Sober flowing shirt, structured jacket.",doux:"Discreet print shirt, light jacket.",chaud:"Sober flowing shirt, elegant sandals."}
+  },
+  soirée:{
+    elegant:{froid:"Black or midnight blue suit, white shirt, pocket square, patent Oxford shoes.",frais:"Grey suit with light blue shirt, fine tie and derby shoes.",doux:"Light blue or beige suit, shirt without tie, dressy shoes.",chaud:"White linen suit trousers, light shirt, smart light shoes."},
+    chic:{froid:"Slim black jeans, white shirt, suit jacket and Chelsea boots.",frais:"Jeans and elegant shirt, casual blazer and loafers.",doux:"Slim black jeans, elegant patterned shirt, light jacket.",chaud:"Straight trousers and light shirt, dressy sandals."},
+    mini:{froid:"All black: suit trousers, shirt, jacket. Silver watch.",frais:"Black jeans, black shirt, black jacket. Absolute class.",doux:"White trousers, black shirt. Elegant contrast.",chaud:"White linen trousers, white shirt, black sandals."},
+    color:{froid:"Boldly coloured suit (burgundy, bottle green), contrasting shirt.",frais:"Coloured blazer on black jeans, white shirt.",doux:"Coloured trousers, floral shirt, sober shoes.",chaud:"Coloured linen set, white shirt, dressy sandals."},
+    sobre:{froid:"Sober dark suit.",frais:"Sober grey or navy suit.",doux:"Sober navy dress trousers.",chaud:"Sober linen evening outfit."},
+    extravagant:{froid:"Boldly coloured suit, original accessories.",frais:"Original blazer.",doux:"Bold coloured trousers.",chaud:"Eye-catching evening set."},
+    audacieux:{froid:"Confident suit, bold accessories.",frais:"Daring blazer on smart jeans.",doux:"Coloured trousers, bold shirt.",chaud:"Daring linen evening set."},
+    boheme:{froid:"Long bohemian shirt, dressy boots.",frais:"Bohemian shirt, smart jacket.",doux:"Long flowing shirt, loafers.",chaud:"Light bohemian summer evening look."}
+  },
+  sport:{
+    elegant:{froid:"Tech slim joggers, zip sports jacket, hoodie and running trainers.",frais:"Sport leggings, light waterproof jacket and trail trainers.",doux:"Sport shorts and technical t-shirt, light trainers.",chaud:"Sport shorts and technical vest, ventilated trainers."},
+    chic:{froid:"Fleece joggers, oversized hoodie, chunky trainers.",frais:"Slim sport trousers, zip sweat, trendy trainers.",doux:"Shorts and soft cotton t-shirt, coloured trainers.",chaud:"Mesh shorts, graphic vest, sport sandals."},
+    mini:{froid:"Monochrome sport: black joggers and black sweat, white trainers.",frais:"Plain black sport set, white trainers.",doux:"White shorts, white t-shirt, white trainers.",chaud:"Black shorts, white vest, light sport sandals."},
+    color:{froid:"Coloured joggers, neon hoodie, multicoloured trainers.",frais:"Vivid contrasting colours sport set.",doux:"Coloured shorts and geometric t-shirt.",chaud:"Sport set in vivid tones."},
+    sobre:{froid:"Sober sport outfit.",frais:"Plain sport set.",doux:"Simple shorts and t-shirt.",chaud:"Minimalist sport set."},
+    extravagant:{froid:"Bold print sport set.",frais:"Colourful original sport set.",doux:"Bold print shorts and top.",chaud:"Vivid sport set."},
+    audacieux:{froid:"Daring sport set.",frais:"Original sport outfit.",doux:"Bold coloured shorts and top.",chaud:"Daring sport set."},
+    boheme:{froid:"Patterned sport set, boots.",frais:"Bohemian sport set.",doux:"Light sport set.",chaud:"Light bohemian beach sport look."}
+  },
+  romantique:{
+    elegant:{froid:"Slim jeans, soft flannel shirt, leather jacket and Chelsea boots. Discreet aftershave.",frais:"Chinos and soft Oxford checked shirt, light jacket and loafers.",doux:"Jeans and lightly unbuttoned linen shirt over white t-shirt, loafers. Relaxed and attractive.",chaud:"Linen shorts and open light shirt over white t-shirt, leather sandals."},
+    chic:{froid:"Jeans and soft jumper, camel coat, ankle boots. Relaxed elegance.",frais:"Chinos and subtle patterned shirt, light jacket.",doux:"Slim chinos and fine polo, light loafers.",chaud:"Shorts and light shirt, leather sandals."},
+    mini:{froid:"Grey jeans, white jumper, beige coat. Romantic simplicity.",frais:"Beige chinos, simple white shirt.",doux:"Raw jeans, white V-neck t-shirt, white trainers.",chaud:"White shorts, white t-shirt, beige sandals."},
+    color:{froid:"Jeans and soft coloured jumper (pale pink, lavender), neutral coat.",frais:"Subtle floral patterned shirt, neutral chinos.",doux:"Colourful print shirt, slim jeans.",chaud:"Coloured shorts and floral shirt."},
+    sobre:{froid:"Simple neat sober look.",frais:"Simple sober chinos and shirt.",doux:"Simple neat look.",chaud:"Sober shorts and shirt."},
+    extravagant:{froid:"Memorable original romantic look.",frais:"Original colourful look.",doux:"Daring but accessible outfit.",chaud:"Memorable summer look."},
+    audacieux:{froid:"Confident but not intimidating look.",frais:"Original positive outfit.",doux:"Daring but cheerful look.",chaud:"Bold summer look."},
+    boheme:{froid:"Long bohemian shirt, soft coat, boots.",frais:"Bohemian shirt, suede jacket.",doux:"Light bohemian shirt, sandals.",chaud:"Light summer bohemian look."}
+  }
+};
+
+function getOutfit(temp, code, occ, sty) {
+  const pluie = code >= 51;
+  const tempKey = temp < 12 ? 'froid' : temp < 18 ? 'frais' : temp < 24 ? 'doux' : 'chaud';
+  const catalogue = genre === 'homme' ? tenuesHomme : tenues;
+  const tenue = catalogue[occ]?.[sty]?.[tempKey] || "An elegant and comfortable look suited to your weather. Go for neutral colours with a vibrant accent!";
+  let conseil = pluie ? "Don't forget a light raincoat or compact umbrella — and choose water-resistant shoes." :
+    temp < 12 ? "Layer up to stay warm while being able to adapt when going indoors." :
+    temp >= 24 ? "Choose natural fabrics like cotton or linen. And don't forget your sunscreen!" :
+    "A light scarf in your bag is always handy for temperature changes throughout the day.";
+  return { tenue, conseil };
+}
+
+document.getElementById('getBtn').addEventListener('click', async () => {
+  const city = document.getElementById('cityInput').value.trim();
+  if (!city) { document.getElementById('cityError').textContent = 'Please enter a city.'; return; }
+  document.getElementById('cityError').textContent = '';
+  const btn = document.getElementById('getBtn');
+  btn.disabled = true; btn.textContent = 'Searching…';
+
+  try {
+    const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+    const geoData = await geoRes.json();
+    if (!geoData.results || !geoData.results.length) {
+      document.getElementById('cityError').textContent = 'City not found. Please try another name.';
+      btn.disabled = false; btn.textContent = '✨ See my outfit of the day'; return;
+    }
+    const { latitude, longitude, name, country } = geoData.results[0];
+    const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,weathercode,windspeed_10m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weathercode,windspeed_10m_max&timezone=auto`);
+    const wData = await wRes.json();
+    let temp, feel, code, wind, humidity;
+    if (dateOffset === 0) {
+      const cur = wData.current;
+      temp = Math.round(cur.temperature_2m);
+      feel = Math.round(cur.apparent_temperature);
+      code = cur.weathercode;
+      wind = Math.round(cur.windspeed_10m);
+      humidity = Math.round(cur.relative_humidity_2m);
+    } else {
+      const daily = wData.daily;
+      temp = Math.round((daily.temperature_2m_max[dateOffset] + daily.temperature_2m_min[dateOffset]) / 2);
+      feel = temp - 2;
+      code = daily.weathercode[dateOffset];
+      wind = Math.round(daily.windspeed_10m_max[dateOffset]);
+      humidity = 70;
+    }
+    const dateLabel = dateOffset === 0 ? 'Today' : dateOffset === 1 ? 'Tomorrow' : `In ${dateOffset} days`;
+
+    document.getElementById('step1').classList.remove('active');
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').classList.add('active');
+    document.getElementById('step2').style.display = 'block';
+    document.getElementById('resetBtn').style.display = 'block';
+
+    document.getElementById('weatherCard').innerHTML = `
+      <div class="weather-top">
+        <span class="weather-icon">${weatherIcon(code)}</span>
+        <div><div class="weather-city">${name}, ${country}</div><div class="weather-desc">${weatherLabel(code)}</div><div class="weather-desc" style="font-size:11px;opacity:0.7;">${dateLabel}</div></div>
+        <div class="weather-temp">${temp}°</div>
+      </div>
+      <div class="weather-meta">
+        <div class="meta-item">Feels like<span class="meta-val">${feel}°C</span></div>
+        <div class="meta-item">Wind<span class="meta-val">${wind} km/h</span></div>
+        <div class="meta-item">Humidity<span class="meta-val">${humidity}%</span></div>
+      </div>`;
+
+    const { tenue, conseil } = getOutfit(temp, code, occasion, style);
+    document.getElementById('outfitCard').innerHTML = `
+      <div class="outfit-title">👗 Your outfit of the day</div>
+      <div class="outfit-text">${tenue}</div>
+      <div class="tip"><strong>💡 Bonus tip:</strong> ${conseil}</div>`;
+
+  } catch(e) {
+    document.getElementById('cityError').textContent = 'Connection error. Please try again.';
+    btn.disabled = false;
+    btn.textContent = '✨ See my outfit of the day';
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1').style.display = 'block';
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  document.getElementById('step2').classList.remove('active');
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('step1').style.display = 'block';
+  document.getElementById('cityInput').value = '';
+  document.getElementById('getBtn').disabled = false;
+  document.getElementById('getBtn').textContent = '✨ See my outfit of the day';
+  document.getElementById('resetBtn').style.display = 'none';
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+}
+</script></div>
+</body>
+</html>
